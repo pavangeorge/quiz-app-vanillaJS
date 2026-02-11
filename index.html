@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Interactive Quiz App</title>
+  <style>
+    #quiz-container {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+    }
+
+    #quiz-welcome-container {
+      width: 50%;
+      height: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #quiz-welcome-content {
+      text-align: justify;
+    }
+
+    #click-button-text {
+      text-align: center;
+    }
+
+    #button-wrapper {
+      text-align: center;
+    }
+
+    #quiz-answer-container {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    #quiz-option-button {
+      width: 45%;
+      margin: auto;
+      margin-bottom: 5%;
+    }
+
+    #quiz-action-buttons-wrapper {
+      display: flex;
+      justify-content: space-evenly;
+    }
+
+    #quiz-question-wrapper {
+      display: flex;
+      flex-direction: column;
+      width: 50%;
+      height: 50%;
+    }
+
+    #quiz-question-1-container {
+      display: none;
+    }
+
+    #quiz-question-2-container {
+      display: none;
+    }
+
+    #quiz-question-3-container {
+      display: none;
+    }
+
+    #quiz-question-4-container {
+      display: none;
+    }
+
+    #quiz-question-5-container {
+      display: none;
+    }
+  </style>
+</head>
+
+<body>
+  <div id="quiz-container">
+    <div id="quiz-welcome-container">
+      <div id="quiz-welcome-content">
+        <h2>Welcome to the Quiz App</h2>
+        <p id="click-button-text">Click the button to start the quiz</p>
+        <div id="button-wrapper">
+          <button id="click-button" onclick="startQuiz()">Start!</button>
+        </div>
+      </div>
+    </div>
+    <div id="quiz-question-1-container">
+      <div id="progress"></div>
+    </div>
+    <div id="quiz-question-2-container">
+      <div id="progress"></div>
+    </div>
+    <div id="quiz-question-3-container">
+      <div id="progress"></div>
+    </div>
+    <div id="quiz-question-4-container">
+      <div id="progress"></div>
+    </div>
+    <div id="quiz-question-5-container">
+      <div id="progress"></div>
+    </div>
+  </div>
+</body>
+<script>
+  const questionsArray = [
+    {
+      id: 1,
+      question: "Which planet is known as the Red Planet?",
+      options: [
+        { id: 1, option: "Venus" },
+        { id: 2, option: "Mars" },
+        { id: 3, option: "Jupiter" },
+        { id: 4, option: "Saturn" }
+      ],
+      answer: "Mars"
+    },
+    {
+      id: 2,
+      question: "Who wrote the play \"Romeo and Juliet\"?",
+      options: [
+        { id: 1, option: "Charles Dickens" },
+        { id: 2, option: "William Wordsmith" },
+        { id: 3, option: "William Shakespeare" },
+        { id: 4, option: "Jane Austen" }
+      ],
+      answer: "William Shakespeare"
+    },
+    {
+      id: 3,
+      question: "What is the smallest unit of life?",
+      options: [
+        { id: 1, option: "Tissue" },
+        { id: 2, option: "Organ" },
+        { id: 3, option: "Cell" },
+        { id: 4, option: "Molecule" }
+      ],
+      answer: "Cell"
+    },
+    {
+      id: 4,
+      question: "Which programming language is primarily used for web styling?",
+      options: [
+        { id: 1, option: "HTML" },
+        { id: 2, option: "JavaScript" },
+        { id: 3, option: "Python" },
+        { id: 4, option: "CSS" }
+      ],
+      answer: "CSS"
+    },
+    {
+      id: 5,
+      question: "How many continents are there on Earth?",
+      options: [
+        { id: 1, option: "5" },
+        { id: 2, option: "6" },
+        { id: 3, option: "7" },
+        { id: 4, option: "8" }
+      ],
+      answer: "7"
+    }
+  ];
+  let currentQuestionIndex = 0;
+  var selectedAnswer = "";
+  let count = parseInt(localStorage.getItem("count")) || 0;
+  let interval = null;
+
+  function startQuiz() {
+    localStorage.removeItem("count");
+    count = 0;
+    const welcomeContainer = document.getElementById(
+      "quiz-welcome-container",
+    );
+    welcomeContainer.style.display = "none";
+    questions();
+  }
+
+  function questions() {
+    questionsArray?.forEach((question) => {
+      const questionContainer = document.getElementById(`quiz-question-${question?.id}-container`);
+      const questionContent = `
+      <div id="quiz-question-content">
+        <h3>${question?.question}</h3>
+        <div id="quiz-answer-container">
+          ${question.options?.map((option) => {
+        return `<button id="quiz-option-button">${option.option}</button>`
+      }).join("")}
+        </div>
+        <div id="quiz-action-buttons-wrapper">
+          <button id="quiz-answer-skip">Skip</button>
+          <button id="quiz-answer-confirm">Confirm</button>
+        </div>
+      </div>
+      `
+      questionContainer.innerHTML += questionContent;
+    })
+    showQuestion(0)
+  }
+
+  function showQuestion(index) {
+    if (index < questionsArray.length) {
+      const question = questionsArray[index];
+      const questionContainer = document.getElementById(`quiz-question-${question.id}-container`);
+      const buttons = questionContainer.querySelectorAll("#quiz-option-button");
+      buttons.forEach((button) => {
+        button.addEventListener("click", () => handleOptionClick(event, buttons))
+      })
+      questionContainer.style.display = "flex";
+      questionContainer.style.flexDirection = "column";
+      const skipButton = questionContainer.querySelector("#quiz-answer-skip");
+      skipButton.addEventListener("click", () => nextQuestion(questionContainer));
+      const confirmButton = questionContainer.querySelector("#quiz-answer-confirm");
+      confirmButton.addEventListener("click", () => handleConfirm(question.answer, questionContainer));
+      timer(questionContainer, question?.id)
+    } else {
+      const endPage = document.createElement("div");
+      endPage.innerHTML = `<p>Congrats! you got ${count}/5 right!</p>`
+      document.getElementById("quiz-container").appendChild(endPage);
+
+    }
+  }
+
+  function handleOptionClick(event, buttons) {
+    selectedAnswer = event.target.textContent;
+    buttons.forEach((button) => {
+      button.style.color = ""
+    })
+    event.target.style.color = "red";
+  }
+
+  function handleConfirm(correctAnswer, currentContainer) {
+    if (!selectedAnswer) return;
+    if(interval) {
+      clearInterval(interval);
+    }
+    if (selectedAnswer === correctAnswer) {
+      count++;
+    }
+    localStorage.setItem("count", count.toString());
+    nextQuestion(currentContainer);
+  }
+
+  function nextQuestion(container) {
+    if (interval) {
+      clearInterval(interval);
+    }
+    selectedAnswer = "";
+    container.style.display = "none";
+    currentQuestionIndex++;
+    showQuestion(currentQuestionIndex);
+  }
+
+  function timer(container, id) {   
+    if(interval) {
+      clearInterval(interval);
+    }
+     
+    let timeLeft = 10;    
+    const progressElement = container.querySelector("#progress");
+    if (!progressElement) return;
+    progressElement.style.textAlign = "center";
+    interval = setInterval(function () {
+      if (timeLeft == 0) {
+        clearInterval(interval)
+        nextQuestion(container);
+      }
+      progressElement.textContent = timeLeft;
+      timeLeft -= 1;
+    }, 1000);
+  }
+</script>
+
+</html>
